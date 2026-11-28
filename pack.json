@@ -5,6 +5,7 @@
   "server": "14.32.16.253:25566",
   "memoryDefaultGB": 6,
   "notice": "",
+  "hero": { "kicker": "해적 서버 : 출항", "title": "12월 11일 오후 8시,", "red": "출항", "sub": "2026.12.11(금) 20:00 ~ 12.13(일)" },
   "modsList": "work/pirates-mods.json",
   "managedDirs": ["mods"],
   "once": ["options.txt"],

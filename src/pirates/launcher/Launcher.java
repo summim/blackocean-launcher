@@ -15,7 +15,7 @@ import java.util.Map;
 
 /** 해적 서버 런처 — 켜면 업데이트를 맞추고 게임을 띄워 서버에 바로 들어간다. */
 public final class Launcher {
-    public static final String VERSION = "1.3.0";
+    public static final String VERSION = "1.4.0";
 
     static final Color BG = new Color(0x10, 0x18, 0x24);
     static final Color PANEL = new Color(0x1a, 0x26, 0x36);
@@ -113,19 +113,57 @@ public final class Launcher {
         if (tray != null) tray.displayMessage(title, msg, TrayIcon.MessageType.INFO);
     }
 
-    /** 게임 중 1분마다 목록을 보고, 새 묶음 · 새 런처가 올라오면 한 번 알린다 */
+    /** 지금 게임 폴더에 깔린 상태(경로 → sha1) — 게임을 켤 때 묶음으로 채우고, 게임 중에 바로 바꾼 실시간 리소스를 더한다 */
+    final Map<String, String> installed = new java.util.concurrent.ConcurrentHashMap<>();
+    volatile Thread liveThread;
+    volatile String handledPack;
+
+    Path stagedDir() { return root.resolve("cache").resolve("staged"); }
+
+    /**
+     * 게임 중 1분마다 목록을 본다. 새 묶음이 올라왔으면 따로 일꾼을 띄워
+     *  - 실시간 리소스(pirates-live/ — 그림 · 소리 · 모델 · 번역)는 게임 폴더에 바로 받고 신호를 써서 게임 안에서 다시 읽게 하고(재시작 없음)
+     *  - 나머지(모드 등)는 cache/staged 에 미리 받아 둔다 — 서버가 업데이트로 내보내면 받는 시간 없이 바로 다시 켠다.
+     */
     void pollWhilePlaying() {
         long now = System.currentTimeMillis();
-        if (now - lastPoll < 60_000) return;
+        if (now - lastPoll < Long.getLong("pirates.pollSeconds", 60) * 1000) return;
         lastPoll = now;
+        if (liveThread != null && liveThread.isAlive()) return;
         try {
             Pack pk = Pack.fetch(packUrl, root.resolve("cache").resolve("manifest-peek.json"));
             String v = pk.version() + "/" + Json.str(pk.launcher().get("version"));
-            if (watchedPack != null && !v.equals(watchedPack) && !v.equals(notifiedPack)) {
-                notifiedPack = v;
-                notifyTray("업데이트 준비됨", "서버가 업데이트를 적용하면 런처가 알아서 받고 다시 접속합니다.");
-            }
+            if (watchedPack == null || v.equals(watchedPack) || v.equals(handledPack)) return;
+            handledPack = v;
+            liveThread = new Thread(() -> applyWhilePlaying(pk), "live-update");
+            liveThread.setDaemon(true);
+            liveThread.start();
         } catch (Exception ignored) {}
+    }
+
+    void applyWhilePlaying(Pack pk) {
+        try {
+            Net.Progress quiet = (d, t, w) -> {};
+            Pack.Plan plan = pk.plan(game.gameDir, stagedDir(), installed);
+            int liveCount = plan.live().size() + plan.liveRemoved().size();
+            if (liveCount > 0) {
+                Net.downloadAll(plan.live(), "실시간 리소스", quiet);
+                for (Path p : plan.liveRemoved()) Files.deleteIfExists(p);
+                installed.putAll(plan.liveSha());
+                for (Path p : plan.liveRemoved()) installed.remove(game.gameDir.relativize(p).toString().replace('\\', '/'));
+                Files.writeString(game.gameDir.resolve("pirates-live.signal"), pk.version());   // 게임 속 pirates_live 모드가 보고 다시 읽는다
+                notifyTray("업데이트 적용됨", "새 그림 · 소리 " + liveCount + "개를 게임을 끄지 않고 적용했습니다.");
+            }
+            if (!plan.pre().isEmpty()) {
+                Files.createDirectories(stagedDir());
+                Net.downloadAll(plan.pre(), "미리 받기", quiet);
+                notifyTray("업데이트 준비됨", "새 파일 " + plan.pre().size() + "개를 미리 받아 두었습니다. 서버가 적용하면 바로 다시 접속합니다.");
+            }
+            Log.i("게임 중 업데이트: 실시간 " + liveCount + "개 · 미리 받기 " + plan.pre().size() + "개 (" + pk.version() + ")");
+        } catch (Exception e) {
+            Log.w("게임 중 업데이트 실패 — 다음에 켤 때 받습니다: " + e.getMessage());
+            handledPack = null;                                   // 다음 확인 때 다시 시도
+        }
     }
 
     // ───────────── 화면 ─────────────
@@ -475,7 +513,15 @@ public final class Launcher {
         watchedPack = pk.version() + "/" + Json.str(pk.launcher().get("version"));
         game.installVanilla(pk.mc(), pr);
         game.installNeoForge(pk.mc(), pk.neoforge(), pr);
-        pk.sync(game.gameDir, pr);
+        Thread lt = liveThread;                                   // 게임 중 미리 받던 중이면 끝날 때까지 기다린다(같은 파일을 두 번 받지 않게)
+        if (lt != null && lt.isAlive()) {
+            pr.update(0, 0, "미리 받던 업데이트 마무리 중");
+            try { lt.join(5 * 60_000); } catch (InterruptedException ignored) {}
+        }
+        pk.sync(game.gameDir, stagedDir(), pr);
+        installed.clear();
+        installed.putAll(pk.shaMap());
+        handledPack = null;
         pr.update(0, 0, "게임 켜는 중");
         return game.launch(pk.mc(), pk.neoforge(), name, mem, join ? serverOf(pk) : null);
     }

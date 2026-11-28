@@ -85,7 +85,7 @@ public final class PackBuilder {
 
         Map<String, Object> man = new LinkedHashMap<>();
         man.put("name", cfg.getOrDefault("name", "해적 서버"));
-        man.put("packVersion", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd.HHmm")));
+        man.put("packVersion", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd.HHmmss")));
         man.put("minecraft", cfg.getOrDefault("minecraft", "1.21.1"));
         man.put("neoforge", cfg.getOrDefault("neoforge", "21.1.265"));
         man.put("server", cfg.getOrDefault("server", ""));

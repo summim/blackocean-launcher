@@ -14,7 +14,7 @@ import java.util.Map;
 
 /** 해적 서버 런처 — 켜면 업데이트를 맞추고 게임을 띄워 서버에 바로 들어간다. */
 public final class Launcher {
-    public static final String VERSION = "1.0.0";
+    public static final String VERSION = "1.1.0";
 
     static final Color BG = new Color(0x10, 0x18, 0x24);
     static final Color PANEL = new Color(0x1a, 0x26, 0x36);
@@ -193,6 +193,22 @@ public final class Launcher {
     }
 
     void checkLauncherUpdate(Pack pk) {
+        // 새 판이 스스로 바꿀 수 있게 올라와 있으면 묻지 않고 받아서 바꾼 뒤 다시 켠다
+        if (SelfUpdate.available(pk) && play.isEnabled()) {
+            play.setEnabled(false);
+            status.setText("새 런처 " + Json.str(pk.launcher().get("version")) + " 로 바꾸는 중… 잠시 뒤 다시 켜집니다");
+            new Thread(() -> {
+                boolean ok = SelfUpdate.apply(pk, root, new String[0], (d, t, w) -> {});
+                if (ok) { try { Thread.sleep(800); } catch (InterruptedException ignored) {} System.exit(0); }
+                SwingUtilities.invokeLater(() -> { play.setEnabled(true); status.setText("런처를 바꾸지 못했습니다 — 지금 판으로 계속합니다"); askLauncherUpdate(pk); });
+            }, "self-update").start();
+            return;
+        }
+        askLauncherUpdate(pk);
+    }
+
+    /** 스스로 못 바꾸는 판(런타임까지 바뀜 · 쓰기 못 하는 폴더)은 받는 곳을 연다 */
+    void askLauncherUpdate(Pack pk) {
         String newest = Json.str(pk.launcher().get("version"));
         String url = Json.str(pk.launcher().get("url"));
         if (newest == null || compare(newest, VERSION) <= 0) return;
@@ -316,6 +332,9 @@ public final class Launcher {
             long now = System.currentTimeMillis();
             if (now - last[0] > 3000) { last[0] = now; Log.i("… " + what + (t > 0 ? " " + mb(d) + " / " + mb(t) : "")); }
         };
+        // 시험: 목록에 새 런처가 있으면 스스로 바꾸고 같은 인자로 다시 켠다
+        Pack peek = Pack.fetch(packUrl, root.resolve("cache").resolve("manifest.json"));
+        if (SelfUpdate.available(peek) && SelfUpdate.apply(peek, root, a, pr)) { Log.i("새 런처로 바꾼 뒤 다시 켭니다"); System.exit(0); }
         Process p = prepareAndLaunch(name, mem, join, pr);
         Log.i("게임 프로세스 PID " + p.pid());
         if (a.length > 4 && a[4].equals("wait")) Log.i("게임 끝남(코드 " + p.waitFor() + ")");

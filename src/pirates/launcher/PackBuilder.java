@@ -91,7 +91,20 @@ public final class PackBuilder {
         man.put("server", cfg.getOrDefault("server", ""));
         man.put("memoryDefaultGB", cfg.getOrDefault("memoryDefaultGB", 6L));
         man.put("notice", cfg.getOrDefault("notice", ""));
-        man.put("launcher", cfg.getOrDefault("launcher", new LinkedHashMap<>()));
+        // 런처 새 판: jarFile(이 PC 의 새 PiratesLauncher.jar)이 있으면 묶음 옆에 PiratesLauncher-<판>.jar 로 두고
+        // 확인값을 적는다 — 유저 런처가 이걸 받아 스스로 바꾼다. 없으면 받는 곳(url)만 알린다(옛 방식).
+        Map<String, Object> lc = new LinkedHashMap<>(Json.obj(cfg.getOrDefault("launcher", new LinkedHashMap<>())));
+        String jarFile = Json.str(lc.remove("jarFile"));
+        if (jarFile != null && Files.isRegularFile(Path.of(jarFile))) {
+            String name = "PiratesLauncher-" + Json.str(lc.get("version")) + ".jar";
+            Files.createDirectories(out);
+            Files.copy(Path.of(jarFile), out.resolve(name), StandardCopyOption.REPLACE_EXISTING);
+            lc.put("jar", name);
+            lc.put("jarSha1", Net.sha1(out.resolve(name)));
+            lc.put("jarSize", Files.size(out.resolve(name)));
+            System.out.println("런처 jar: " + name + " (" + lc.get("jarSha1") + ")");
+        }
+        man.put("launcher", lc);
         man.put("managedDirs", cfg.getOrDefault("managedDirs", List.of("mods")));
         man.put("files", files);
         Files.createDirectories(out);

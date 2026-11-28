@@ -13,6 +13,14 @@ exe 가 막히면 같은 폴더의 `PiratesLauncher-run.bat` 을 씁니다.
 - `Pack.java` — 업데이트 목록(manifest.json) 맞추기. `sync` = 늘 서버와 같게 · `once` = 없을 때만 · `managedDirs` 의 낯선 파일은 `<폴더>-removed` 로
 - `PackBuilder.java` — 묶음 원본 폴더 → manifest.json + 올릴 파일. Modrinth 에 같은 확인값이 있으면 그 주소를 씀
 - `GhPublish.java` — GitHub 릴리스(`pack` 태그)에 올리기
+- `SelfUpdate.java` — 런처 스스로 바꾸기(1.1.0 부터). 목록의 `launcher.jar` 가 지금보다 새 판이면 받아서 확인값을 맞춰 보고,
+  런처가 꺼진 뒤 일꾼이 `app/PiratesLauncher.jar` 를 바꾸고 같은 방법(exe 면 exe)으로 다시 켭니다. 자바 런타임은 안 바꿉니다.
+
+## 런처 새 판 내기
+1. `Launcher.java` 의 `VERSION` 을 올리고 `bash build.sh <목록 주소>`
+2. `pack.json` 의 `launcher.version` 을 같은 판으로, `jarFile` 은 `build/jar/PiratesLauncher.jar`
+3. 새 zip 을 `v<판>` 릴리스로 올린 뒤(새로 까는 사람용) 아래 「업데이트 올리기」 — 이미 깐 런처는 다음에 켤 때 스스로 바뀝니다.
+   (1.0.0 런처는 스스로 바꾸기가 없어 「새 런처」 창만 뜹니다 — 한 번만 손으로 받으면 그 뒤로는 자동)
 
 ## 업데이트 올리기
     javac -encoding UTF-8 -d build/classes src/pirates/launcher/*.java

@@ -15,7 +15,7 @@ import java.util.Map;
 
 /** 해적 서버 런처 — 켜면 업데이트를 맞추고 게임을 띄워 서버에 바로 들어간다. */
 public final class Launcher {
-    public static final String VERSION = "1.2.0";
+    public static final String VERSION = "1.2.1";
 
     static final Color BG = new Color(0x10, 0x18, 0x24);
     static final Color PANEL = new Color(0x1a, 0x26, 0x36);

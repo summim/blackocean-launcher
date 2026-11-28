@@ -83,15 +83,55 @@ final class GameWatch {
         int c = hostPort.lastIndexOf(':');
         if (c > 0) { host = hostPort.substring(0, c); port = hostPort.substring(c + 1); }
         long end = System.currentTimeMillis() + timeoutMs;
+        Thread.sleep(8000);                                   // 서버가 끄는 중일 수 있다 — 바로 묻지 않는다
         while (System.currentTimeMillis() < end) {
-            try (Socket s = new Socket()) {
-                s.connect(new InetSocketAddress(host, Integer.parseInt(port)), 3000);
-                return true;
-            } catch (IOException e) {
-                pr.update(0, 0, "서버가 다시 켜지길 기다리는 중…");
-                Thread.sleep(3000);
-            }
+            // 앞단 터널은 서버가 꺼져 있어도 연결은 받아 준다 — 포트가 아니라 마인크래프트 상태 응답(핑)이 와야 켜진 것
+            if (statusPing(host, Integer.parseInt(port))) return true;
+            pr.update(0, 0, "서버가 다시 켜지길 기다리는 중…");
+            Thread.sleep(3000);
         }
         return false;
+    }
+
+    /** 마인크래프트 서버 목록 핑: 핸드셰이크(상태) + 상태 요청 → JSON 응답이 오면 true */
+    static boolean statusPing(String host, int port) {
+        try (Socket s = new Socket()) {
+            s.connect(new InetSocketAddress(host, port), 4000);
+            s.setSoTimeout(4000);
+            java.io.ByteArrayOutputStream hs = new java.io.ByteArrayOutputStream();
+            varInt(hs, 0x00);                                   // 핸드셰이크
+            varInt(hs, 767);                                    // 1.21.1 프로토콜
+            byte[] h = host.getBytes(StandardCharsets.UTF_8);
+            varInt(hs, h.length); hs.write(h);
+            hs.write((port >> 8) & 0xFF); hs.write(port & 0xFF);
+            varInt(hs, 1);                                      // 다음 = 상태
+            var out = s.getOutputStream();
+            java.io.ByteArrayOutputStream pkt = new java.io.ByteArrayOutputStream();
+            varInt(pkt, hs.size()); pkt.write(hs.toByteArray());
+            varInt(pkt, 1); pkt.write(0x00);                    // 상태 요청
+            out.write(pkt.toByteArray());
+            out.flush();
+            var in = s.getInputStream();
+            int len = readVarInt(in), id = readVarInt(in);
+            return len > 0 && id == 0x00 && readVarInt(in) > 2; // JSON 문자열 길이
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    static void varInt(java.io.ByteArrayOutputStream o, int v) {
+        while ((v & ~0x7F) != 0) { o.write((v & 0x7F) | 0x80); v >>>= 7; }
+        o.write(v);
+    }
+
+    static int readVarInt(java.io.InputStream in) throws IOException {
+        int v = 0, n = 0, b;
+        do {
+            b = in.read();
+            if (b < 0) throw new IOException("끊김");
+            v |= (b & 0x7F) << (7 * n++);
+            if (n > 5) throw new IOException("varint 너무 김");
+        } while ((b & 0x80) != 0);
+        return v;
     }
 }

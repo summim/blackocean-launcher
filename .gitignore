@@ -1,0 +1,7 @@
+build/
+pack-src/
+pack-out/
+pack-gh/
+testhome/
+work/
+*.part

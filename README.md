@@ -1,0 +1,23 @@
+# 해적 서버 런처 (PiratesLauncher)
+
+켜면 업데이트를 맞추고 마인크래프트 1.21.1 + NeoForge 를 띄워 서버에 바로 들어가는 전용 런처입니다.
+자바를 같이 담아 유저는 아무것도 따로 깔지 않습니다.
+
+## 유저
+[릴리스](../../releases/latest) 에서 `PiratesLauncher-<판>.zip` 을 받아 풀고 `PiratesLauncher.exe` 를 실행합니다.
+exe 가 막히면 같은 폴더의 `PiratesLauncher-run.bat` 을 씁니다.
+
+## 구조
+- `src/pirates/launcher/Launcher.java` — 화면 · 순서(업데이트 확인 → 바닐라 · NeoForge 설치 → 파일 맞추기 → 실행)
+- `Game.java` — 바닐라 · NeoForge 설치와 실행(공식 런처와 같은 폴더 모양, 데이터는 `%APPDATA%\PiratesLauncher`)
+- `Pack.java` — 업데이트 목록(manifest.json) 맞추기. `sync` = 늘 서버와 같게 · `once` = 없을 때만 · `managedDirs` 의 낯선 파일은 `<폴더>-removed` 로
+- `PackBuilder.java` — 묶음 원본 폴더 → manifest.json + 올릴 파일. Modrinth 에 같은 확인값이 있으면 그 주소를 씀
+- `GhPublish.java` — GitHub 릴리스(`pack` 태그)에 올리기
+
+## 업데이트 올리기
+    javac -encoding UTF-8 -d build/classes src/pirates/launcher/*.java
+    java -cp build/classes pirates.launcher.PackBuilder pack-src pack.json pack-gh
+    java -cp build/classes pirates.launcher.GhPublish upload <토큰파일> summim/blackocean-launcher pack pack-gh
+
+## 런처 빌드
+    bash build.sh https://github.com/summim/blackocean-launcher/releases/download/pack/manifest.json

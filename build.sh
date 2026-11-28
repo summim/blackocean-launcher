@@ -10,8 +10,8 @@ rm -rf build && mkdir -p build/classes build/jar build/dist
 javac -encoding UTF-8 --release 21 -d build/classes src/pirates/launcher/*.java
 printf '%s' "$URL" > build/classes/pack-url.txt
 [ -f res/icon.png ] && cp res/icon.png build/classes/
-cp res/hero.jpg build/classes/                      # 첫 화면 배경(해 질 녘 로그타운 항구)
-mkdir -p build/classes/fonts && cp res/fonts/*.otf res/fonts/*.ttf build/classes/fonts/   # Pretendard · Cinzel Decorative (OFL)
+mkdir -p build/classes/site && cp res/site/* build/classes/site/   # 홈페이지 그림(달밤 바다 · 해적선 · 문장 · 책상)
+mkdir -p build/classes/fonts && cp res/fonts/*.ttf build/classes/fonts/   # 주아체 Jua · Cinzel (OFL)
 jar --create --file build/jar/PiratesLauncher.jar --main-class pirates.launcher.Launcher -C build/classes .
 
 # 마인크래프트까지 이 자바로 돌리므로 JDK 모듈을 통째로 담는다(개발 도구 · 디버그 정보는 뺌)

@@ -92,6 +92,7 @@ public final class PackBuilder {
         man.put("memoryDefaultGB", cfg.getOrDefault("memoryDefaultGB", 6L));
         man.put("notice", cfg.getOrDefault("notice", ""));
         if (cfg.get("news") != null) man.put("news", cfg.get("news"));   // 런처 첫 화면 소식 카드 [{title, body, date, tag}]
+        if (cfg.get("hero") != null) man.put("hero", cfg.get("hero"));   // 런처 배너 글 {kicker, title, red, sub}
         // 런처 새 판: jarFile(이 PC 의 새 PiratesLauncher.jar)이 있으면 묶음 옆에 PiratesLauncher-<판>.jar 로 두고
         // 확인값을 적는다 — 유저 런처가 이걸 받아 스스로 바꾼다. 없으면 받는 곳(url)만 알린다(옛 방식).
         Map<String, Object> lc = new LinkedHashMap<>(Json.obj(cfg.getOrDefault("launcher", new LinkedHashMap<>())));

@@ -15,7 +15,7 @@ import java.util.Map;
 
 /** 해적 서버 런처 — 켜면 업데이트를 맞추고 게임을 띄워 서버에 바로 들어간다. */
 public final class Launcher {
-    public static final String VERSION = "1.4.0";
+    public static final String VERSION = "1.5.1";
 
     static final Color BG = new Color(0x10, 0x18, 0x24);
     static final Color PANEL = new Color(0x1a, 0x26, 0x36);
@@ -168,7 +168,11 @@ public final class Launcher {
 
     // ───────────── 화면 ─────────────
 
-    static final int W = 1180, H = 680;
+    static final int W = 1180, H = 720;
+    static final String SITE = "https://pirates.notangry.fun";
+    final java.util.List<Component> hideOnDrawer = new java.util.ArrayList<>();
+
+    void browse(String url) { try { Desktop.getDesktop().browse(URI.create(url)); } catch (Exception e) { Log.e("주소 열기 실패: " + url, e); } }
 
     void show() {
         try { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()); } catch (Exception ignored) {}
@@ -183,14 +187,23 @@ public final class Launcher {
         stage = new Ui.Stage();
         stage.setPreferredSize(new Dimension(W, H));
 
-        // 제목줄: 끌어서 옮기기 · 작게 · 닫기
-        JLabel brand = Ui.label("PIRATES  LAUNCHER", Ui.f(Ui.krBold, 11.5f), Ui.DIM);
-        brand.setBounds(24, 0, 300, 44);
-        stage.add(brand);
+        // 윗줄(홈페이지와 같은 크림색 머리): 메뉴는 홈페이지 해당 쪽을 연다 · 끌어서 옮기기 · 작게 · 닫기
+        int nx = 296;
+        for (String[] m : new String[][]{{"공지 사항", "/notice"}, {"뉴스", "/news"}, {"랭킹", "/ranking"}, {"해적단", "/crews"}, {"제보&문의", "/report"}}) {
+            Ui.NavLink nl = new Ui.NavLink(m[0], () -> browse(SITE + m[1]));
+            int w = nl.prefWidth() + 16;
+            nl.setBounds(nx, 0, w, Ui.HEADER);
+            stage.add(nl); hideOnDrawer.add(nl);
+            nx += w + 6;
+        }
+        Ui.Pill site = new Ui.Pill("공식 홈페이지", () -> browse(SITE + "/main"));
+        site.setBounds(W - 92 - 16 - 150, (Ui.HEADER - 44) / 2, 150, 44);
+        stage.add(site); hideOnDrawer.add(site);
         Ui.IconButton min = new Ui.IconButton("min", () -> frame.setState(Frame.ICONIFIED));
         Ui.IconButton close = new Ui.IconButton("close", () -> System.exit(0));
-        min.setBounds(W - 92, 0, 46, 40);
-        close.setBounds(W - 46, 0, 46, 40);
+        min.glyph = Ui.INK; close.glyph = Ui.INK;
+        min.setBounds(W - 92, 0, 46, Ui.HEADER - 1);
+        close.setBounds(W - 46, 0, 46, Ui.HEADER - 1);
         stage.add(min); stage.add(close);
         java.awt.event.MouseAdapter drag = new java.awt.event.MouseAdapter() {
             Point from;
@@ -199,7 +212,7 @@ public final class Launcher {
                 from = e.getPoint();
             }
             @Override public void mouseDragged(java.awt.event.MouseEvent e) {
-                if (from == null || from.y > 48) return;
+                if (from == null || from.y > Ui.HEADER) return;
                 Point p = frame.getLocation();
                 frame.setLocation(p.x + e.getX() - from.x, p.y + e.getY() - from.y);
             }
@@ -208,27 +221,31 @@ public final class Launcher {
         stage.addMouseListener(drag);
         stage.addMouseMotionListener(drag);
 
-        // 오른쪽 아래: 닉네임 · 시작 · 설정 · 진행
-        int px = W - 56 - 380, py = H - 236;
+        Ui.Pill allNews = new Ui.Pill("전체 보기", () -> browse(SITE + "/notice"));
+        allNews.setBounds(Ui.NEWS.x + Ui.NEWS.width - 24 - 116, Ui.NEWS.y + 16, 116, 40);
+        stage.add(allNews); hideOnDrawer.add(allNews);
+
+        // 오른쪽 아래 「출항」 패널: 닉네임 · 시작 · 설정 · 진행
+        int px = Ui.PLAY.x + 24, py = Ui.PLAY.y + 24, pw = Ui.PLAY.width - 48;
         nameField = new Ui.NameField(Json.str(settings.getOrDefault("name", "")), "닉네임 (영문 · 숫자 · _ 3~16자)");
-        nameField.setBounds(px, py, 380, 48);
+        nameField.setBounds(px, py, pw, 48);
         stage.add(nameField);
         play = new Ui.GoldButton("게임 시작");
-        play.setBounds(px, py + 62, 380 - 76, 68);
+        play.setBounds(px - 8, py + 58, pw - 76 + 8, 84);
         play.addActionListener(e -> start());
         stage.add(play);
         Ui.IconButton gear = gearBtn = new Ui.IconButton("gear", this::toggleDrawer);
-        gear.setBounds(px + 380 - 64, py + 64, 64, 64);
+        gear.setBounds(px + pw - 76, py + 62, 76, 76);
         gear.setToolTipText("설정");
         stage.add(gear);
         status = Ui.label("준비됨", Ui.f(Ui.krSemi, 13f), Ui.TEXT);
-        status.setBounds(px, py + 144, 380, 20);
+        status.setBounds(px + 2, py + 150, pw, 20);
         stage.add(status);
         bar = new Ui.Line();
-        bar.setBounds(px, py + 172, 380, 5);
+        bar.setBounds(px, py + 176, pw, 6);
         stage.add(bar);
         packLabel = Ui.label("업데이트 확인 전", Ui.f(Ui.kr, 12f), Ui.FAINT);
-        packLabel.setBounds(px, py + 188, 380, 18);
+        packLabel.setBounds(px + 2, py + 190, pw, 18);
         stage.add(packLabel);
 
         // 설정 서랍
@@ -257,6 +274,7 @@ public final class Launcher {
         Ui.IconButton dClose = new Ui.IconButton("close", this::toggleDrawer);
         dClose.setBounds(dw - 62, 34, 40, 40);
         drawer.add(dClose);
+        hideOnDrawer.addAll(java.util.List.of(nameField, play, gear, status, bar, packLabel));
         stage.add(drawer);
         stage.setComponentZOrder(drawer, 0);
 
@@ -291,9 +309,14 @@ public final class Launcher {
             if (drawer.open.v == 0 && drawer.open.target == 0) drawer.setVisible(false);
             stage.dim = drawer.open.v;
             boolean hide = drawer.open.v > 0.01;             // 서랍 뒤 단추는 감춘다(무대는 직접 어둡게 그린다)
-            for (Component c : new Component[]{nameField, play, gearBtn, status, bar, packLabel}) if (c.isVisible() == hide) c.setVisible(!hide);
+            for (Component c : hideOnDrawer) if (c.isVisible() == hide) c.setVisible(!hide);
         }
-        for (Component c : stage.getComponents()) if (c instanceof Ui.IconButton ib) ib.hover.step(0.3);
+        for (Component c : stage.getComponents()) {
+            if (c instanceof Ui.IconButton ib) ib.hover.step(0.3);
+            if (c instanceof Ui.NavLink nl && nl.hover.step(0.3)) nl.repaint();
+            if (c instanceof Ui.Pill pl) pl.hover.step(0.3);
+        }
+        for (Component c : drawer.getComponents()) if (c instanceof Ui.Pill pl) pl.hover.step(0.3);
         for (Component c : drawer.getComponents()) if (c instanceof Ui.IconButton ib) ib.hover.step(0.3);
         if (autoJoin instanceof Ui.Toggle tg) tg.a.step(0.3);
         stage.repaint();
@@ -332,6 +355,14 @@ public final class Launcher {
         return m.find() ? Long.parseLong(m.group(1)) : -1;
     }
 
+    /** 배너 글: 목록의 hero {kicker, title, red, sub} — 빈 칸은 기본 글 */
+    static Ui.Hero heroOf(Pack pk) {
+        Map<String, Object> h = Json.obj(pk.m.get("hero"));
+        Ui.Hero d = Ui.Hero.DEFAULT;
+        java.util.function.BiFunction<String, String, String> v = (k, def) -> { String s = Json.str(h.get(k)); return s == null || s.isBlank() ? def : s; };
+        return new Ui.Hero(v.apply("kicker", d.kicker()), v.apply("title", d.title()), v.apply("red", d.red()), v.apply("sub", d.sub()));
+    }
+
     /** 첫 화면 소식 카드: 목록의 news, 없으면 공지 · 묶음 판으로 만든다 */
     static List<Ui.Card> cardsOf(Pack pk) {
         List<Ui.Card> out = new java.util.ArrayList<>();
@@ -345,8 +376,9 @@ public final class Launcher {
             if (!pk.notice().isBlank()) out.add(new Ui.Card("공지", "공지", pk.notice(), ""));
             String v = pk.version();
             String date = v != null && v.length() >= 10 ? v.substring(0, 10).replace('-', '.') : "";
-            out.add(new Ui.Card("업데이트", "최신 묶음 " + v, "게임 시작을 누르면 바뀐 파일만 받아 바로 들어갑니다.", date));
+            out.add(new Ui.Card("업데이트", "최신 업데이트 묶음", "판 " + v + " — 게임 시작을 누르면 바뀐 파일만 받아 바로 들어갑니다.", date));
             out.add(new Ui.Card("안내", "게임 중에도 업데이트", "업데이트가 올라오면 런처가 알아서 받고 다시 접속합니다. 런처를 끄지 마세요.", ""));
+            out.add(new Ui.Card("홈페이지", "공식 홈페이지", "공지 · 랭킹 · 해적단 소식은 윗줄 메뉴나 「전체 보기」 로 바로 볼 수 있습니다.", ""));
         }
         return out;
     }
@@ -364,6 +396,7 @@ public final class Launcher {
                 SwingUtilities.invokeLater(() -> {
                     packLabel.setText(pk.name() + " · 묶음 " + pk.version() + " · 런처 " + VERSION);
                     stage.cards = cardsOf(pk);
+                    stage.hero = heroOf(pk);
                     if (Json.obj(settings).get("memoryGB") == null) memSeg.set(pk.memDefault());
                     checkLauncherUpdate(pk);
                 });

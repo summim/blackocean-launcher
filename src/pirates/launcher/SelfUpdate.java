@@ -77,10 +77,11 @@ final class SelfUpdate {
     static List<String> relaunchCommand(Path jar, String[] args) {
         List<String> c = new ArrayList<>();
         String exe = System.getProperty("jpackage.app-path");
-        if (exe != null && Files.isRegularFile(Path.of(exe)) && args.length == 0) {
+        boolean headless = List.of(args).contains("--headless");
+        if (exe != null && Files.isRegularFile(Path.of(exe)) && !headless) {
             c.add(exe);
         } else {
-            c.add(Path.of(System.getProperty("java.home"), "bin", isWindows() && args.length == 0 ? "javaw.exe" : (isWindows() ? "java.exe" : "java")).toString());
+            c.add(Path.of(System.getProperty("java.home"), "bin", isWindows() && !headless ? "javaw.exe" : (isWindows() ? "java.exe" : "java")).toString());
             c.add("-Dfile.encoding=UTF-8");
             String home = System.getProperty("pirates.home");
             if (home != null) c.add("-Dpirates.home=" + home);

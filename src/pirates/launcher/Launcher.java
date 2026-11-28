@@ -10,11 +10,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /** 해적 서버 런처 — 켜면 업데이트를 맞추고 게임을 띄워 서버에 바로 들어간다. */
 public final class Launcher {
-    public static final String VERSION = "1.1.0";
+    public static final String VERSION = "1.2.0";
 
     static final Color BG = new Color(0x10, 0x18, 0x24);
     static final Color PANEL = new Color(0x1a, 0x26, 0x36);
@@ -67,7 +68,58 @@ public final class Launcher {
         Log.i("런처 " + VERSION + " · 자바 " + System.getProperty("java.version") + " · 폴더 " + root);
         Launcher l = new Launcher(root);
         if (args.length > 0 && args[0].equals("--headless")) { l.headless(args); return; }
-        SwingUtilities.invokeLater(l::show);
+        // --resume: 업데이트로 스스로 바뀐 뒤 다시 켜진 것 — 묻지 않고 바로 게임을 이어서 켠다
+        boolean resume = args.length > 0 && args[0].equals("--resume");
+        SwingUtilities.invokeLater(() -> { l.show(); if (resume) l.start(); });
+    }
+
+    // ───────────── 트레이(게임 중에도 런처가 남아 업데이트를 지켜본다) ─────────────
+
+    TrayIcon tray;
+    String watchedPack, notifiedPack;
+    long lastPoll;
+
+    void trayOn() {
+        if (!SystemTray.isSupported() || tray != null) return;
+        try {
+            Image img;
+            try (InputStream in = Launcher.class.getResourceAsStream("/icon.png")) { img = in != null ? javax.imageio.ImageIO.read(in) : new java.awt.image.BufferedImage(16, 16, 2); }
+            PopupMenu menu = new PopupMenu();
+            MenuItem openItem = new MenuItem("런처 열기");
+            openItem.addActionListener(e -> SwingUtilities.invokeLater(() -> { frame.setVisible(true); frame.setState(Frame.NORMAL); frame.toFront(); }));
+            MenuItem quitItem = new MenuItem("런처 끄기 (게임은 그대로)");
+            quitItem.addActionListener(e -> System.exit(0));
+            menu.add(openItem);
+            menu.add(quitItem);
+            tray = new TrayIcon(img, "해적 서버 런처 — 게임 실행 중", menu);
+            tray.setImageAutoSize(true);
+            tray.addActionListener(e -> SwingUtilities.invokeLater(() -> { frame.setVisible(true); frame.toFront(); }));
+            SystemTray.getSystemTray().add(tray);
+        } catch (Exception e) { Log.w("트레이를 못 만듦: " + e.getMessage()); tray = null; }
+    }
+
+    void trayOff() {
+        if (tray != null) { try { SystemTray.getSystemTray().remove(tray); } catch (Exception ignored) {} tray = null; }
+    }
+
+    void notifyTray(String title, String msg) {
+        Log.i(title + " — " + msg);
+        if (tray != null) tray.displayMessage(title, msg, TrayIcon.MessageType.INFO);
+    }
+
+    /** 게임 중 1분마다 목록을 보고, 새 묶음 · 새 런처가 올라오면 한 번 알린다 */
+    void pollWhilePlaying() {
+        long now = System.currentTimeMillis();
+        if (now - lastPoll < 60_000) return;
+        lastPoll = now;
+        try {
+            Pack pk = Pack.fetch(packUrl, root.resolve("cache").resolve("manifest-peek.json"));
+            String v = pk.version() + "/" + Json.str(pk.launcher().get("version"));
+            if (watchedPack != null && !v.equals(watchedPack) && !v.equals(notifiedPack)) {
+                notifiedPack = v;
+                notifyTray("업데이트 준비됨", "서버가 업데이트를 적용하면 런처가 알아서 받고 다시 접속합니다.");
+            }
+        } catch (Exception ignored) {}
     }
 
     // ───────────── 화면 ─────────────
@@ -263,12 +315,31 @@ public final class Launcher {
     void runAll(String name, int mem, boolean join) {
         try {
             Net.Progress pr = (d, t, what) -> setStatus(what + (t > 0 ? "  " + mb(d) + " / " + mb(t) : ""), d, t);
-            Process proc = prepareAndLaunch(name, mem, join, pr);
-            setStatus("게임 실행 중 — 창이 뜰 때까지 잠시 기다려 주세요", 1, 1);
-            SwingUtilities.invokeLater(() -> frame.setState(Frame.ICONIFIED));
-            int code = proc.waitFor();
+            Process proc;
+            while (true) {
+                proc = prepareAndLaunch(name, mem, join, pr);
+                setStatus("게임 실행 중 — 런처는 트레이에서 업데이트를 지켜봅니다", 1, 1);
+                SwingUtilities.invokeLater(() -> { trayOn(); if (tray != null) frame.setVisible(false); else frame.setState(Frame.ICONIFIED); });
+                boolean updateKick = GameWatch.waitForExitOrUpdateKick(proc, game.gameDir.resolve("logs").resolve("latest.log"),
+                        System.currentTimeMillis(), this::pollWhilePlaying);
+                if (!updateKick) break;
+                // 서버가 업데이트를 적용하며 내보냈다 → 런처까지 새 판이면 스스로 바꿔 이어서 켜고, 아니면 파일만 맞춰 다시 켠다
+                SwingUtilities.invokeLater(() -> { frame.setVisible(true); frame.setState(Frame.NORMAL); });
+                notifyTray("업데이트 적용 중", "새 파일을 받고 게임을 다시 켭니다. 그대로 기다려 주세요.");
+                try {
+                    Pack pk = Pack.fetch(packUrl, root.resolve("cache").resolve("manifest.json"));
+                    if (SelfUpdate.available(pk) && SelfUpdate.apply(pk, root, new String[]{"--resume"}, pr)) {
+                        trayOff();
+                        System.exit(0);
+                    }
+                    if (join) GameWatch.waitServer(pk.server(), 180_000, pr);
+                } catch (IOException e) { Log.w("업데이트 확인 실패 — 받아 둔 목록으로 다시 켭니다: " + e.getMessage()); }
+            }
+            int code = proc.exitValue();
             Log.i("게임 끝남(코드 " + code + ")");
             SwingUtilities.invokeLater(() -> {
+                trayOff();
+                frame.setVisible(true);
                 frame.setState(Frame.NORMAL);
                 play.setEnabled(true);
                 bar.setIndeterminate(false); bar.setValue(0);
@@ -304,6 +375,7 @@ public final class Launcher {
             if (!askOffline()) throw new IOException("취소함");
         }
         Log.i("묶음 " + pk.version() + " · MC " + pk.mc() + " · NeoForge " + pk.neoforge());
+        watchedPack = pk.version() + "/" + Json.str(pk.launcher().get("version"));
         game.installVanilla(pk.mc(), pr);
         game.installNeoForge(pk.mc(), pk.neoforge(), pr);
         pk.sync(game.gameDir, pr);
@@ -337,6 +409,18 @@ public final class Launcher {
         if (SelfUpdate.available(peek) && SelfUpdate.apply(peek, root, a, pr)) { Log.i("새 런처로 바꾼 뒤 다시 켭니다"); System.exit(0); }
         Process p = prepareAndLaunch(name, mem, join, pr);
         Log.i("게임 프로세스 PID " + p.pid());
+        // 시험: watch 를 주면 화면 모드처럼 업데이트 표식으로 내보내질 때까지 지켜보고 다시 켠다
+        if (List.of(a).contains("watch")) {
+            while (GameWatch.waitForExitOrUpdateKick(p, game.gameDir.resolve("logs").resolve("latest.log"), System.currentTimeMillis(), this::pollWhilePlaying)) {
+                Pack pk = Pack.fetch(packUrl, root.resolve("cache").resolve("manifest.json"));
+                if (SelfUpdate.available(pk) && SelfUpdate.apply(pk, root, a, pr)) { Log.i("새 런처로 바꾼 뒤 다시 켭니다"); System.exit(0); }
+                if (join) GameWatch.waitServer(pk.server(), 180_000, pr);
+                p = prepareAndLaunch(name, mem, join, pr);
+                Log.i("업데이트로 게임을 다시 켬 — PID " + p.pid());
+            }
+            Log.i("게임 끝남(코드 " + p.exitValue() + ")");
+            return;
+        }
         if (a.length > 4 && a[4].equals("wait")) Log.i("게임 끝남(코드 " + p.waitFor() + ")");
     }
 }

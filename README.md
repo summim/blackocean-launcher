@@ -16,6 +16,11 @@ exe 가 막히면 같은 폴더의 `PiratesLauncher-run.bat` 을 씁니다.
 - `SelfUpdate.java` — 런처 스스로 바꾸기(1.1.0 부터). 목록의 `launcher.jar` 가 지금보다 새 판이면 받아서 확인값을 맞춰 보고,
   런처가 꺼진 뒤 일꾼이 `app/PiratesLauncher.jar` 를 바꾸고 같은 방법(exe 면 exe)으로 다시 켭니다. 자바 런타임은 안 바꿉니다.
 
+## 게임 중 업데이트(1.2.0 부터)
+게임을 켜도 런처는 트레이에 남아 1분마다 목록을 확인합니다. 운영자가 새 묶음을 올린 뒤
+`/kick @a [PIRATES-UPDATE] 업데이트 적용` 처럼 이유에 `[PIRATES-UPDATE]` 를 달아 내보내면,
+런처가 클라 기록에서 그 줄을 보고 게임을 닫고 → 업데이트(런처 새 판이면 런처까지) → 다시 켜서 자동 접속합니다.
+
 ## 런처 새 판 내기
 1. `Launcher.java` 의 `VERSION` 을 올리고 `bash build.sh <목록 주소>`
 2. `pack.json` 의 `launcher.version` 을 같은 판으로, `jarFile` 은 `build/jar/PiratesLauncher.jar`

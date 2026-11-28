@@ -9,7 +9,7 @@
   "managedDirs": ["mods"],
   "once": ["options.txt"],
   "flat": true,
-  "launcher": { "version": "1.2.1", "url": "https://github.com/summim/blackocean-launcher/releases/latest", "jarFile": "build/jar/PiratesLauncher.jar" },
+  "launcher": { "version": "1.3.0", "url": "https://github.com/summim/blackocean-launcher/releases/latest", "jarFile": "build/jar/PiratesLauncher.jar" },
   "externals": [
     { "path": "shaderpacks/ComplementaryUnbound_r5.7.1.zip", "sha1": "95883b516298ff4cf1a67ff512086eb67aeedd98", "size": 522973,
       "url": "https://cdn.modrinth.com/data/R6NEzAwj/versions/d8rcvDTp/ComplementaryUnbound_r5.7.1.zip", "mode": "sync" }

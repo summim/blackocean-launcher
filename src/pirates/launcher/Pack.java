@@ -46,6 +46,8 @@ public final class Pack {
     int memDefault() { return (int) Json.num(m.get("memoryDefaultGB"), 6); }
     Map<String, Object> launcher() { return Json.obj(m.get("launcher")); }
     String notice() { return s("notice", ""); }
+    /** 런처 첫 화면 소식 [{title, body, date, tag}] — 없으면 빈 목록 */
+    java.util.List<Object> news() { return Json.arr(m.get("news")); }
 
     /** 파일 경로가 게임 폴더 밖으로 나가지 않게 */
     private static Path safe(Path gameDir, String rel) throws IOException {

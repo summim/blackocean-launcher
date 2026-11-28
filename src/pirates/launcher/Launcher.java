@@ -15,7 +15,7 @@ import java.util.Map;
 
 /** 해적 서버 런처 — 켜면 업데이트를 맞추고 게임을 띄워 서버에 바로 들어간다. */
 public final class Launcher {
-    public static final String VERSION = "1.2.1";
+    public static final String VERSION = "1.3.0";
 
     static final Color BG = new Color(0x10, 0x18, 0x24);
     static final Color PANEL = new Color(0x1a, 0x26, 0x36);
@@ -31,11 +31,17 @@ public final class Launcher {
 
     JFrame frame;
     JTextField nameField;
-    JComboBox<String> memBox;
+    Ui.Seg memSeg;
     JCheckBox autoJoin;
     JProgressBar bar;
     JLabel status, packLabel;
-    JButton play;
+    Ui.GoldButton play;
+    Ui.Stage stage;
+    Ui.Drawer drawer;
+    Ui.IconButton gearBtn;
+    javax.swing.Timer anim;
+    long startNanos = System.nanoTime();
+    volatile Pack lastPack;
 
     Launcher(Path root) throws IOException {
         this.root = root;
@@ -124,103 +130,187 @@ public final class Launcher {
 
     // ───────────── 화면 ─────────────
 
-    Font font(int style, float size) { return new Font("Malgun Gothic", style, 1).deriveFont(size); }
-
-    JLabel label(String t, float size, Color c) {
-        JLabel l = new JLabel(t);
-        l.setFont(font(Font.PLAIN, size));
-        l.setForeground(c);
-        return l;
-    }
+    static final int W = 1180, H = 680;
 
     void show() {
-        try { UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName()); } catch (Exception ignored) {}
+        try { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()); } catch (Exception ignored) {}
+        Ui.loadFonts();
         frame = new JFrame("해적 서버 런처");
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        frame.setUndecorated(true);
         try (InputStream in = Launcher.class.getResourceAsStream("/icon.png")) {
             if (in != null) frame.setIconImage(javax.imageio.ImageIO.read(in));
         } catch (IOException ignored) {}
 
-        JPanel p = new JPanel(new GridBagLayout());
-        p.setBackground(BG);
-        p.setBorder(new EmptyBorder(28, 36, 24, 36));
-        GridBagConstraints g = new GridBagConstraints();
-        g.gridx = 0; g.fill = GridBagConstraints.HORIZONTAL; g.weightx = 1; g.insets = new Insets(0, 0, 6, 0);
+        stage = new Ui.Stage();
+        stage.setPreferredSize(new Dimension(W, H));
 
-        JLabel title = label("PIRATES", 40, GOLD);
-        title.setFont(font(Font.BOLD, 40));
-        g.gridy = 0; p.add(title, g);
-        packLabel = label("업데이트 확인 전", 13, DIM);
-        g.gridy = 1; g.insets = new Insets(0, 0, 22, 0); p.add(packLabel, g);
+        // 제목줄: 끌어서 옮기기 · 작게 · 닫기
+        JLabel brand = Ui.label("PIRATES  LAUNCHER", Ui.f(Ui.krBold, 11.5f), Ui.DIM);
+        brand.setBounds(24, 0, 300, 44);
+        stage.add(brand);
+        Ui.IconButton min = new Ui.IconButton("min", () -> frame.setState(Frame.ICONIFIED));
+        Ui.IconButton close = new Ui.IconButton("close", () -> System.exit(0));
+        min.setBounds(W - 92, 0, 46, 40);
+        close.setBounds(W - 46, 0, 46, 40);
+        stage.add(min); stage.add(close);
+        java.awt.event.MouseAdapter drag = new java.awt.event.MouseAdapter() {
+            Point from;
+            @Override public void mousePressed(java.awt.event.MouseEvent e) {
+                if (drawer.open.target > 0 && e.getX() < drawer.getX()) { toggleDrawer(); return; }   // 서랍 바깥을 누르면 닫음
+                from = e.getPoint();
+            }
+            @Override public void mouseDragged(java.awt.event.MouseEvent e) {
+                if (from == null || from.y > 48) return;
+                Point p = frame.getLocation();
+                frame.setLocation(p.x + e.getX() - from.x, p.y + e.getY() - from.y);
+            }
+            @Override public void mouseReleased(java.awt.event.MouseEvent e) { from = null; }
+        };
+        stage.addMouseListener(drag);
+        stage.addMouseMotionListener(drag);
 
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setBackground(PANEL);
-        form.setBorder(new EmptyBorder(16, 18, 16, 18));
-        GridBagConstraints f = new GridBagConstraints();
-        f.insets = new Insets(4, 0, 4, 12); f.anchor = GridBagConstraints.WEST;
-
-        f.gridx = 0; f.gridy = 0; form.add(label("닉네임", 14, TEXT), f);
-        nameField = new JTextField(Json.str(settings.getOrDefault("name", "")), 16);
-        nameField.setFont(font(Font.PLAIN, 15));
-        f.gridx = 1; f.fill = GridBagConstraints.HORIZONTAL; f.weightx = 1; form.add(nameField, f);
-
-        f.gridx = 0; f.gridy = 1; f.fill = GridBagConstraints.NONE; f.weightx = 0; form.add(label("메모리", 14, TEXT), f);
-        memBox = new JComboBox<>(new String[]{"4GB", "6GB", "8GB", "10GB", "12GB"});
-        memBox.setFont(font(Font.PLAIN, 14));
-        Object mem = settings.get("memoryGB");
-        memBox.setSelectedItem((mem == null ? 6 : Json.num(mem, 6)) + "GB");
-        f.gridx = 1; form.add(memBox, f);
-
-        autoJoin = new JCheckBox("켜지면 서버에 바로 들어가기", Json.bool(settings.get("autoJoin"), true));
-        autoJoin.setFont(font(Font.PLAIN, 13));
-        autoJoin.setForeground(TEXT);
-        autoJoin.setBackground(PANEL);
-        f.gridx = 0; f.gridy = 2; f.gridwidth = 2; form.add(autoJoin, f);
-
-        g.gridy = 2; g.insets = new Insets(0, 0, 18, 0); p.add(form, g);
-
-        status = label("준비됨", 13, TEXT);
-        g.gridy = 3; g.insets = new Insets(0, 0, 6, 0); p.add(status, g);
-        bar = new JProgressBar();
-        bar.setForeground(GOLD);
-        bar.setBackground(PANEL);
-        bar.setBorderPainted(false);
-        bar.setPreferredSize(new Dimension(10, 10));
-        g.gridy = 4; g.insets = new Insets(0, 0, 18, 0); p.add(bar, g);
-
-        play = new JButton("게임 시작");
-        play.setFont(font(Font.BOLD, 18));
-        play.setBackground(GOLD);
-        play.setForeground(new Color(0x1a, 0x12, 0x02));
-        play.setFocusPainted(false);
-        play.setPreferredSize(new Dimension(10, 52));
+        // 오른쪽 아래: 닉네임 · 시작 · 설정 · 진행
+        int px = W - 56 - 380, py = H - 236;
+        nameField = new Ui.NameField(Json.str(settings.getOrDefault("name", "")), "닉네임 (영문 · 숫자 · _ 3~16자)");
+        nameField.setBounds(px, py, 380, 48);
+        stage.add(nameField);
+        play = new Ui.GoldButton("게임 시작");
+        play.setBounds(px, py + 62, 380 - 76, 68);
         play.addActionListener(e -> start());
-        g.gridy = 5; g.insets = new Insets(0, 0, 12, 0); p.add(play, g);
+        stage.add(play);
+        Ui.IconButton gear = gearBtn = new Ui.IconButton("gear", this::toggleDrawer);
+        gear.setBounds(px + 380 - 64, py + 64, 64, 64);
+        gear.setToolTipText("설정");
+        stage.add(gear);
+        status = Ui.label("준비됨", Ui.f(Ui.krSemi, 13f), Ui.TEXT);
+        status.setBounds(px, py + 144, 380, 20);
+        stage.add(status);
+        bar = new Ui.Line();
+        bar.setBounds(px, py + 172, 380, 5);
+        stage.add(bar);
+        packLabel = Ui.label("업데이트 확인 전", Ui.f(Ui.kr, 12f), Ui.FAINT);
+        packLabel.setBounds(px, py + 188, 380, 18);
+        stage.add(packLabel);
 
-        JPanel links = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        links.setBackground(BG);
-        links.add(link("게임 폴더 열기", () -> open(game.gameDir)));
-        links.add(label("   ·   ", 12, DIM));
-        links.add(link("기록 보기", () -> open(root)));
-        links.add(label("   ·   런처 " + VERSION, 12, DIM));
-        g.gridy = 6; g.insets = new Insets(0, 0, 0, 0); p.add(links, g);
+        // 설정 서랍
+        drawer = new Ui.Drawer();
+        int dw = 380;
+        drawer.setBounds(W, 0, dw, H);
+        Object mem = settings.get("memoryGB");
+        memSeg = new Ui.Seg(new int[]{4, 6, 8, 10, 12}, (int) (mem == null ? 6 : Json.num(mem, 6)));
+        memSeg.setBounds(32, 124, dw - 64, 44);
+        drawer.add(memSeg);
+        JLabel memHint = Ui.label("PC 메모리의 절반 이하를 권합니다", Ui.f(Ui.kr, 12f), Ui.FAINT);
+        memHint.setBounds(34, 174, dw - 64, 18);
+        drawer.add(memHint);
+        autoJoin = new Ui.Toggle("켜지면 서버에 바로 들어가기", Json.bool(settings.get("autoJoin"), true));
+        autoJoin.setBounds(30, 234, dw - 60, 34);
+        drawer.add(autoJoin);
+        JButton gameDir = Ui.textButton("게임 폴더 열기", () -> open(game.gameDir));
+        gameDir.setBounds(32, 314, (dw - 64 - 10) / 2, 40);
+        drawer.add(gameDir);
+        JButton logs = Ui.textButton("기록 폴더 열기", () -> open(root));
+        logs.setBounds(32 + (dw - 64 - 10) / 2 + 10, 314, (dw - 64 - 10) / 2, 40);
+        drawer.add(logs);
+        JLabel ver = Ui.label("런처 " + VERSION, Ui.f(Ui.kr, 12f), Ui.FAINT);
+        ver.setBounds(34, H - 52, dw - 64, 18);
+        drawer.add(ver);
+        Ui.IconButton dClose = new Ui.IconButton("close", this::toggleDrawer);
+        dClose.setBounds(dw - 62, 34, 40, 40);
+        drawer.add(dClose);
+        stage.add(drawer);
+        stage.setComponentZOrder(drawer, 0);
 
-        frame.setContentPane(p);
+        frame.setContentPane(stage);
         frame.getRootPane().setDefaultButton(play);
-        frame.setSize(440, 520);
-        frame.setResizable(false);
+        frame.pack();
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
+
+        anim = new javax.swing.Timer(33, e -> tickAnim());
+        anim.start();
         peekManifest();
+        new Thread(this::serverLoop, "server-status").start();
     }
 
-    JLabel link(String text, Runnable r) {
-        JLabel l = label(text, 12, GOLD);
-        l.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        l.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override public void mouseClicked(java.awt.event.MouseEvent e) { r.run(); }
-        });
-        return l;
+    void toggleDrawer() {
+        drawer.open.target = drawer.open.target > 0 ? 0 : 1;
+        drawer.setVisible(true);
+    }
+
+    /** 30fps: 배경 흐름 · 단추 빛 · 서랍 밀기 · 진행 막대 반짝임. 창이 안 보이면 쉰다 */
+    void tickAnim() {
+        if (!frame.isShowing() || frame.getState() == Frame.ICONIFIED) return;
+        double t = (System.nanoTime() - startNanos) / 1e9;
+        stage.t = t; play.t = t; ((Ui.Line) bar).t = t;
+        stage.intro.step(0.08);
+        play.hover.step(0.25); play.press.step(0.4);
+        if (drawer.open.step(0.22) || drawer.isVisible()) {
+            int dw = drawer.getWidth();
+            double e = 1 - Math.pow(1 - drawer.open.v, 3);
+            drawer.setLocation((int) Math.round(W - dw * e), 0);
+            if (drawer.open.v == 0 && drawer.open.target == 0) drawer.setVisible(false);
+            stage.dim = drawer.open.v;
+            boolean hide = drawer.open.v > 0.01;             // 서랍 뒤 단추는 감춘다(무대는 직접 어둡게 그린다)
+            for (Component c : new Component[]{nameField, play, gearBtn, status, bar, packLabel}) if (c.isVisible() == hide) c.setVisible(!hide);
+        }
+        for (Component c : stage.getComponents()) if (c instanceof Ui.IconButton ib) ib.hover.step(0.3);
+        for (Component c : drawer.getComponents()) if (c instanceof Ui.IconButton ib) ib.hover.step(0.3);
+        if (autoJoin instanceof Ui.Toggle tg) tg.a.step(0.3);
+        stage.repaint();
+    }
+
+    /** 20초마다 서버 목록 핑으로 열림 · 접속자 수를 본다(창이 보일 때만) */
+    void serverLoop() {
+        while (true) {
+            try {
+                if (frame.isShowing()) {
+                    Pack pk = lastPack;
+                    String hp = pk != null ? serverOf(pk) : null;
+                    if (hp != null && !hp.isBlank()) {
+                        String host = hp; int port = 25565;
+                        int c = hp.lastIndexOf(':');
+                        if (c > 0) { host = hp.substring(0, c); port = Integer.parseInt(hp.substring(c + 1)); }
+                        String json = GameWatch.statusJson(host, port);
+                        String text; int state;
+                        if (json == null) { text = "서버 닫힘 · 점검 중일 수 있어요"; state = 2; }
+                        else {
+                            long on = num(json, "online"), max = num(json, "max");
+                            text = on >= 0 ? "서버 열림 · " + on + (max > 0 ? " / " + max : "") + "명 접속 중" : "서버 열림";
+                            state = 1;
+                        }
+                        SwingUtilities.invokeLater(() -> { stage.serverText = text; stage.serverState = state; });
+                    }
+                }
+                Thread.sleep(lastPack == null ? 2000 : 20_000);
+            } catch (InterruptedException e) { return; }
+            catch (Exception e) { try { Thread.sleep(20_000); } catch (InterruptedException ie) { return; } }
+        }
+    }
+
+    static long num(String json, String key) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"" + key + "\"\\s*:\\s*(\\d+)").matcher(json);
+        return m.find() ? Long.parseLong(m.group(1)) : -1;
+    }
+
+    /** 첫 화면 소식 카드: 목록의 news, 없으면 공지 · 묶음 판으로 만든다 */
+    static List<Ui.Card> cardsOf(Pack pk) {
+        List<Ui.Card> out = new java.util.ArrayList<>();
+        for (Object o : pk.news()) {
+            Map<String, Object> n = Json.obj(o);
+            String title = Json.str(n.get("title"));
+            if (title == null) continue;
+            out.add(new Ui.Card(Json.str(n.get("tag")), title, Json.str(n.get("body")), Json.str(n.get("date"))));
+        }
+        if (out.isEmpty()) {
+            if (!pk.notice().isBlank()) out.add(new Ui.Card("공지", "공지", pk.notice(), ""));
+            String v = pk.version();
+            String date = v != null && v.length() >= 10 ? v.substring(0, 10).replace('-', '.') : "";
+            out.add(new Ui.Card("업데이트", "최신 묶음 " + v, "게임 시작을 누르면 바뀐 파일만 받아 바로 들어갑니다.", date));
+            out.add(new Ui.Card("안내", "게임 중에도 업데이트", "업데이트가 올라오면 런처가 알아서 받고 다시 접속합니다. 런처를 끄지 마세요.", ""));
+        }
+        return out;
     }
 
     void open(Path p) {
@@ -232,14 +322,19 @@ public final class Launcher {
         new Thread(() -> {
             try {
                 Pack pk = Pack.fetch(packUrl, root.resolve("cache").resolve("manifest.json"));
+                lastPack = pk;
                 SwingUtilities.invokeLater(() -> {
-                    packLabel.setText(pk.name() + " · 묶음 " + pk.version() + (pk.notice().isEmpty() ? "" : " · " + pk.notice()));
-                    if (Json.obj(settings).get("memoryGB") == null) memBox.setSelectedItem(pk.memDefault() + "GB");
+                    packLabel.setText(pk.name() + " · 묶음 " + pk.version() + " · 런처 " + VERSION);
+                    stage.cards = cardsOf(pk);
+                    if (Json.obj(settings).get("memoryGB") == null) memSeg.set(pk.memDefault());
                     checkLauncherUpdate(pk);
                 });
             } catch (Exception e) {
                 Log.w("업데이트 서버에 닿지 않음: " + e.getMessage());
-                SwingUtilities.invokeLater(() -> packLabel.setText("업데이트 서버에 닿지 않음 — 시작을 누르면 다시 시도합니다"));
+                SwingUtilities.invokeLater(() -> {
+                    packLabel.setText("업데이트 서버에 닿지 않음 — 시작을 누르면 다시 시도합니다");
+                    stage.cards = List.of(new Ui.Card("안내", "업데이트 서버에 닿지 않음", "인터넷 연결을 확인해 주세요. 게임 시작을 누르면 다시 시도합니다.", ""));
+                });
             }
         }, "peek").start();
     }
@@ -286,6 +381,8 @@ public final class Launcher {
     void setStatus(String s, long done, long total) {
         SwingUtilities.invokeLater(() -> {
             status.setText(s);
+            play.sub = !play.isEnabled() && total > 0 ? (done * 100 / total) + "%" : "";
+            if (s.startsWith("게임 실행 중")) play.setText("게임 실행 중");
             if (total > 0) { bar.setIndeterminate(false); bar.setMaximum(1000); bar.setValue((int) (done * 1000 / total)); }
             else bar.setIndeterminate(true);
         });
@@ -299,7 +396,7 @@ public final class Launcher {
             JOptionPane.showMessageDialog(frame, "닉네임은 영문 · 숫자 · _ 로 3~16자입니다.", "닉네임", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        int mem = Integer.parseInt(((String) memBox.getSelectedItem()).replace("GB", ""));
+        int mem = memSeg.get();
         settings.put("name", name);
         settings.put("memoryGB", (long) mem);
         settings.put("autoJoin", autoJoin.isSelected());
@@ -332,7 +429,7 @@ public final class Launcher {
                         trayOff();
                         System.exit(0);
                     }
-                    if (join) GameWatch.waitServer(pk.server(), 180_000, pr);
+                    if (join) GameWatch.waitServer(serverOf(pk), 180_000, pr);
                 } catch (IOException e) { Log.w("업데이트 확인 실패 — 받아 둔 목록으로 다시 켭니다: " + e.getMessage()); }
             }
             int code = proc.exitValue();
@@ -380,8 +477,11 @@ public final class Launcher {
         game.installNeoForge(pk.mc(), pk.neoforge(), pr);
         pk.sync(game.gameDir, pr);
         pr.update(0, 0, "게임 켜는 중");
-        return game.launch(pk.mc(), pk.neoforge(), name, mem, join ? pk.server() : null);
+        return game.launch(pk.mc(), pk.neoforge(), name, mem, join ? serverOf(pk) : null);
     }
+
+    /** 접속 주소 — 시험용으로 -Dpirates.server=주소:포트 를 주면 그걸 쓴다 */
+    static String serverOf(Pack pk) { return System.getProperty("pirates.server", pk.server()); }
 
     boolean askOffline() {
         if (frame == null) return true;
@@ -414,7 +514,7 @@ public final class Launcher {
             while (GameWatch.waitForExitOrUpdateKick(p, game.gameDir.resolve("logs").resolve("latest.log"), System.currentTimeMillis(), this::pollWhilePlaying)) {
                 Pack pk = Pack.fetch(packUrl, root.resolve("cache").resolve("manifest.json"));
                 if (SelfUpdate.available(pk) && SelfUpdate.apply(pk, root, a, pr)) { Log.i("새 런처로 바꾼 뒤 다시 켭니다"); System.exit(0); }
-                if (join) GameWatch.waitServer(pk.server(), 180_000, pr);
+                if (join) GameWatch.waitServer(serverOf(pk), 180_000, pr);
                 p = prepareAndLaunch(name, mem, join, pr);
                 Log.i("업데이트로 게임을 다시 켬 — PID " + p.pid());
             }

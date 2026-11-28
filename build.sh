@@ -10,6 +10,8 @@ rm -rf build && mkdir -p build/classes build/jar build/dist
 javac -encoding UTF-8 --release 21 -d build/classes src/pirates/launcher/*.java
 printf '%s' "$URL" > build/classes/pack-url.txt
 [ -f res/icon.png ] && cp res/icon.png build/classes/
+cp res/hero.jpg build/classes/                      # 첫 화면 배경(해 질 녘 로그타운 항구)
+mkdir -p build/classes/fonts && cp res/fonts/*.otf res/fonts/*.ttf build/classes/fonts/   # Pretendard · Cinzel Decorative (OFL)
 jar --create --file build/jar/PiratesLauncher.jar --main-class pirates.launcher.Launcher -C build/classes .
 
 # 마인크래프트까지 이 자바로 돌리므로 JDK 모듈을 통째로 담는다(개발 도구 · 디버그 정보는 뺌)
@@ -27,5 +29,6 @@ D=build/dist/PiratesLauncher
 # exe 가 Windows 앱 제어(서명 없음)에 막힐 때 쓰는 길 — 서명된 자바 실행기로 띄운다
 printf '@echo off\r\ncd /d "%%~dp0"\r\nstart "" "runtime\\bin\\javaw.exe" -Dfile.encoding=UTF-8 -jar "app\\PiratesLauncher.jar"\r\n' > "$D/PiratesLauncher-run.bat"
 cp res/readme.txt "$D/읽어주세요.txt"
+mkdir -p "$D/licenses" && cp res/fonts/OFL-*.txt "$D/licenses/"
 (cd build/dist && powershell.exe -NoProfile -Command "Compress-Archive -Force -Path PiratesLauncher -DestinationPath PiratesLauncher-$VER.zip")
 ls -la build/dist

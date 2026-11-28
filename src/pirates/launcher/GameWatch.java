@@ -94,7 +94,10 @@ final class GameWatch {
     }
 
     /** 마인크래프트 서버 목록 핑: 핸드셰이크(상태) + 상태 요청 → JSON 응답이 오면 true */
-    static boolean statusPing(String host, int port) {
+    static boolean statusPing(String host, int port) { return statusJson(host, port) != null; }
+
+    /** 서버 목록 핑의 JSON(접속자 수 등), 안 오면 null */
+    static String statusJson(String host, int port) {
         try (Socket s = new Socket()) {
             s.connect(new InetSocketAddress(host, port), 4000);
             s.setSoTimeout(4000);
@@ -113,9 +116,12 @@ final class GameWatch {
             out.flush();
             var in = s.getInputStream();
             int len = readVarInt(in), id = readVarInt(in);
-            return len > 0 && id == 0x00 && readVarInt(in) > 2; // JSON 문자열 길이
+            if (len <= 0 || id != 0x00) return null;
+            int n = readVarInt(in);                             // JSON 문자열 길이
+            if (n <= 2 || n > 1 << 20) return null;
+            return new String(in.readNBytes(n), StandardCharsets.UTF_8);
         } catch (Exception e) {
-            return false;
+            return null;
         }
     }
 

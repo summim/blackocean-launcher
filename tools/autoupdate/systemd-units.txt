@@ -1,0 +1,16 @@
+[Unit]
+Description=해적 서버 자동 업데이트 감시(저장소 pack/server/mods → op 버튼으로 재시작 · 실패 시 되돌림)
+After=network-online.target neoforge-test.service
+[Service]
+Type=oneshot
+User=geumu
+WorkingDirectory=/srv/neoforge/autoupdate
+ExecStart=/usr/bin/python3 /srv/neoforge/autoupdate/autoupdate.py --config /srv/neoforge/autoupdate/config.json
+TimeoutStartSec=900
+[Unit]
+Description=해적 서버 자동 업데이트 감시 1분마다
+[Timer]
+OnBootSec=2min
+OnCalendar=*-*-* *:*:15
+[Install]
+WantedBy=timers.target

@@ -208,11 +208,18 @@ def check_runs(since_sha, sha):
     return "ok", sorted(set(actors)), "묶음 배포 성공"
 
 
-def plan_for(sha):
+def added_jars(since, sha):
+    """since..sha 사이에 pack/server/mods 에 새로 들어온(추가 · 이름 바뀜) jar 만.
+    저장소 전체와 서버를 맞추지 않는다 — 손으로 넣은 새 판을 저장소의 옛 판으로 되돌리던 일(12-01 20:57 sharkbite 0.8.4 → 0.8.3)을 막는다."""
+    r = sh("git", "-C", str(REPO), "diff", "--diff-filter=AR", "--name-only", since, sha, "--", "pack/server/mods")
+    return sorted(Path(x).name for x in r.stdout.split() if x.endswith(".jar"))
+
+
+def plan_for(sha, jars):
     """[(새 jar, [바꿀 옛 jar…])] — 서버에 이미 같은 이름이 있으면 건너뛴다."""
     have = [p.name for p in (SERVER / "mods").glob("*.jar")]
     plan = []
-    for j in server_jars_at(sha):
+    for j in jars:
         if j in have:
             continue
         m = VER.match(j)
@@ -298,10 +305,12 @@ def rollback(pend):
             src = removed / o
             if src.exists():
                 sh("sudo", "-n", "mv", str(src), str(SERVER / "mods" / o), check=False)
+    t0 = time.time()
     sh("sudo", "-n", "systemctl", "start", UNIT, check=False)
     for _ in range(120):
         time.sleep(2)
-        if "Done (" in (SERVER / "logs/latest.log").read_text(errors="replace")[-20000:]:
+        lg = SERVER / "logs/latest.log"
+        if lg.exists() and lg.stat().st_mtime >= t0 and "Done (" in lg.read_text(errors="replace"):
             log("되돌린 판으로 다시 켜짐")
             return
     log("되돌린 뒤에도 켜짐 확인 실패 — 사람이 봐야 함")
@@ -328,7 +337,13 @@ def tick(force=False):
             log(f"{state}: {why}")
             tell(online_ops(), head(f"서버 업데이트를 안 했습니다 — {why}"))
             return
-        plan = plan_for(sha)
+        jars = added_jars(st["applied"], sha)
+        if jars and not actors:
+            st["blocked"] = sha; st.pop("pending", None); save_state(st)
+            log("blocked: 올린 사람을 확인 못 함 — 안 바꿈")
+            tell(online_ops(), head("서버 업데이트를 안 했습니다 — 올린 사람을 확인 못 했습니다"))
+            return
+        plan = plan_for(sha, jars)
         if not plan:
             st["applied"] = sha
             st.pop("pending", None)

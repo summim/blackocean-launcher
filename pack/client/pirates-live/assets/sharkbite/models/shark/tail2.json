@@ -4,7 +4,7 @@
   "flip_v": true,
   "render_type": "minecraft:solid",
   "automatic_culling": false,
-  "shade_quads": true,
+  "shade_quads": false,
   "emissive_ambient": false,
   "textures": {
     "particle": "sharkbite:block/shark/body",

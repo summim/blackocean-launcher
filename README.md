@@ -50,3 +50,19 @@ exe 가 막히면 같은 폴더의 `PiratesLauncher-run.bat` 을 씁니다.
 
 ## 런처 빌드
     bash build.sh https://github.com/summim/blackocean-launcher/releases/download/pack/manifest.json
+
+## 런처 묶음 올리기 — git push 하면 자동(2026-12-01 부터)
+유저 런처가 받는 묶음(릴리스 `pack` · `pack2`)은 **이 저장소의 `pack/` 에서 GitHub Actions 가 만든다**(`.github/workflows/pack.yml`).
+`pack/` 를 고친 커밋이 `main` 에 들어가면 묶음이 다시 만들어져 올라가고, 유저는 다음에 런처를 켤 때(게임 중이면 1분 안에) 받는다.
+
+- `pack/client/` — 유저 게임 폴더 모양 그대로(`mods/` · `config/` · `resourcepacks/` · `pirates-live/` · `options.txt`).
+  모드를 바꾸려면 **옛 jar 를 지우고 새 jar 를 넣어 커밋**한다(이름에 판 번호를 넣을 것 — 같은 이름이면 옛 파일과 구분이 안 된다).
+- `pack/pack.json` — 묶음 설정: 런처 첫 화면 글(`notice` · `hero` · `news`), 런처 판(`launcher`), 처음 한 번만 놓는 파일(`once`),
+  그리고 **`externals` = 저장소에 jar 를 넣지 않고 주소만 적는 파일**:
+  - 공식 사이트(Modrinth 등) 모드 · 셰이더 — 판을 바꾸려면 그 줄의 `path` · `url` · `sha1` · `size` 를 고친다.
+  - 100MB 가 넘는 우리 jar(`pirate_newship` · `pirate_hullproto`) — git 이 못 받는다. 바꿀 땐 jar 를 pack 릴리스에 `<sha1>.jar` 이름으로 먼저 올리고 그 줄을 고친다.
+  - 같은 파일을 `pack/client` 와 `externals` 에 **둘 다 넣으면 검사가 막는다.**
+- 손으로 돌리기: Actions → 「런처 묶음 배포」 → Run workflow(올리기를 끄면 만들고 지금 것과 비교만 — 결과는 실행 요약에).
+- 검사: 겹친 경로 · 받을 곳 없는 파일 · 모드가 20개 아래로 줄어든 커밋(통째로 지운 실수)이면 올리지 않고 실패한다.
+- **이제 묶음을 손으로 올리지 않는다** — 손으로 올린 줄은 다음 push 때 저장소 내용으로 덮인다.
+- 서버 jar(클라 · 서버 둘 다 쓰는 모드)는 여기서 안 바뀐다 — 서버 교체 · 재시작은 따로 한다(묶음 먼저, 서버 나중).

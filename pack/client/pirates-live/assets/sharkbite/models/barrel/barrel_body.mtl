@@ -1,0 +1,36 @@
+newmtl spruce_planks
+Kd 1 1 1
+map_Kd #spruce_planks
+
+newmtl stripped_spruce_log_top
+Kd 1 1 1
+map_Kd #stripped_spruce_log_top
+
+newmtl stripped_spruce_log
+Kd 1 1 1
+map_Kd #stripped_spruce_log
+
+newmtl polished_blackstone
+Kd 1 1 1
+map_Kd #polished_blackstone
+
+newmtl iron_block
+Kd 1 1 1
+map_Kd #iron_block
+
+newmtl dark_oak_planks
+Kd 1 1 1
+map_Kd #dark_oak_planks
+
+newmtl black_concrete
+Kd 1 1 1
+map_Kd #black_concrete
+
+newmtl dark_oak_log_top
+Kd 1 1 1
+map_Kd #dark_oak_log_top
+
+newmtl dark_oak_log
+Kd 1 1 1
+map_Kd #dark_oak_log
+

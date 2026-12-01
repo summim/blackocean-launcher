@@ -1,0 +1,12 @@
+newmtl dark_oak_log_top
+Kd 1 1 1
+map_Kd #dark_oak_log_top
+
+newmtl dark_oak_log
+Kd 1 1 1
+map_Kd #dark_oak_log
+
+newmtl spruce_planks
+Kd 1 1 1
+map_Kd #spruce_planks
+

@@ -1,0 +1,18 @@
+{
+  "loader": "neoforge:obj",
+  "model": "sharkbite:models/shark/jaw.obj",
+  "flip_v": true,
+  "render_type": "minecraft:solid",
+  "automatic_culling": false,
+  "shade_quads": true,
+  "emissive_ambient": false,
+  "textures": {
+    "particle": "sharkbite:block/shark/body",
+    "body": "sharkbite:block/shark/body",
+    "fin": "sharkbite:block/shark/fin",
+    "lower": "sharkbite:block/shark/lower",
+    "upper": "sharkbite:block/shark/upper",
+    "mouth": "sharkbite:block/shark/mouth",
+    "tooth": "sharkbite:block/shark/tooth"
+  }
+}

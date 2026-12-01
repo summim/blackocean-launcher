@@ -1,0 +1,14 @@
+{
+  "loader": "neoforge:obj",
+  "model": "sharkbite:models/barrel/barrel_flag.obj",
+  "flip_v": true,
+  "render_type": "minecraft:solid",
+  "automatic_culling": false,
+  "shade_quads": true,
+  "emissive_ambient": false,
+  "textures": {
+    "particle": "minecraft:block/black_wool",
+    "black_wool": "minecraft:block/black_wool",
+    "white_concrete": "minecraft:block/white_concrete"
+  }
+}

@@ -1,0 +1,170 @@
+{
+  "name": "해적 서버 (테스트)",
+  "minecraft": "1.21.1",
+  "neoforge": "21.1.265",
+  "server": "14.32.16.253:25566",
+  "memoryDefaultGB": 6,
+  "notice": "",
+  "hero": {
+    "kicker": "해적 서버 : 출항",
+    "title": "12월 11일 오후 8시,",
+    "red": "출항",
+    "sub": "2026.12.11(금) 20:00 ~ 12.13(일)"
+  },
+  "launcher": {
+    "version": "1.6.0",
+    "url": "https://github.com/summim/blackocean-launcher/releases/latest",
+    "jar": "PiratesLauncher-1.6.0.jar",
+    "jarSha1": "457e0e62920a07525d3be951dc5184f4035c305e",
+    "jarSize": 2593368
+  },
+  "managedDirs": [
+    "mods"
+  ],
+  "once": [
+    "options.txt"
+  ],
+  "flat": true,
+  "externals": [
+    {
+      "path": "mods/BadOptimizations-2.4.1-1.21.1.jar",
+      "sha1": "1461d8e46391efd32a3085150e86094c9f6f5c9d",
+      "size": 283566,
+      "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/S2qthD5S/BadOptimizations-2.4.1-1.21.1.jar",
+      "mode": "sync"
+    },
+    {
+      "path": "mods/ImmediatelyFast-NeoForge-1.6.15+1.21.1.jar",
+      "sha1": "f991166f7c82b493481c876e3c83c9fac4159671",
+      "size": 368896,
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/EJzmEPZV/ImmediatelyFast-NeoForge-1.6.15%2B1.21.1.jar",
+      "mode": "sync"
+    },
+    {
+      "path": "mods/WeaponsOfMiracles-2.0.178.jar",
+      "sha1": "b507eb376778cfd1cbecec2841c38891b26a7349",
+      "size": 20941584,
+      "url": "https://cdn.modrinth.com/data/oWx9p4ug/versions/9A6sb3T8/WeaponsOfMiracles-2.0.178.jar",
+      "mode": "sync"
+    },
+    {
+      "path": "mods/caramelChat-mc1.21.1-neoforge-1.2.2.jar",
+      "sha1": "05338c95b1901a1f33f99d936a720691f44b9b88",
+      "size": 165026,
+      "url": "https://cdn.modrinth.com/data/M4vJe1FJ/versions/qSoQkIII/caramelChat-mc1.21.1-neoforge-1.2.2.jar",
+      "mode": "sync"
+    },
+    {
+      "path": "mods/entity_model_features-3.3.12-1.21-neoforge.jar",
+      "sha1": "e9a163b77243cdfcb0ad3d698dc48a60cb8710e9",
+      "size": 656382,
+      "url": "https://cdn.modrinth.com/data/4I1XuqiY/versions/197m3VoU/entity_model_features-3.3.12-1.21-neoforge.jar",
+      "mode": "sync"
+    },
+    {
+      "path": "mods/entity_texture_features-7.2.7-1.21-neoforge.jar",
+      "sha1": "5fd97ee3a0a3bb8c223f26f196bdb5c9e9841923",
+      "size": 811876,
+      "url": "https://cdn.modrinth.com/data/BVzZfTc1/versions/1DVPB3a4/entity_texture_features-7.2.7-1.21-neoforge.jar",
+      "mode": "sync"
+    },
+    {
+      "path": "mods/entityculling-neoforge-1.11.3-mc1.21.1.jar",
+      "sha1": "f122f84f329793675b2625d51b77f990d7de3579",
+      "size": 1510075,
+      "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/eieYbWYb/entityculling-neoforge-1.11.3-mc1.21.1.jar",
+      "mode": "sync"
+    },
+    {
+      "path": "mods/epic-fight-21.17.3.1-mc1.21.1-neoforge.jar",
+      "sha1": "fb199b7bbea2fc402da28ab586e73f47e32f8fc0",
+      "size": 8578288,
+      "url": "https://cdn.modrinth.com/data/vu3NZ5Ma/versions/8HHhJt6i/epic-fight-21.17.3.1-mc1.21.1-neoforge.jar",
+      "mode": "sync"
+    },
+    {
+      "path": "mods/epicfight-extra-neoforge1.21.1-1.2.2.jar",
+      "sha1": "3e4ecfed2c61bfbcbdbe8858b2bd36e2d70b70b7",
+      "size": 23079349,
+      "url": "https://cdn.modrinth.com/data/ttzcrj0w/versions/TU1ON2si/epicfight-extra-neoforge1.21.1-1.2.2.jar",
+      "mode": "sync"
+    },
+    {
+      "path": "mods/ferritecore-7.0.3-neoforge.jar",
+      "sha1": "9563692efb708b6b568df27a01ec52f6311928ef",
+      "size": 121559,
+      "url": "https://cdn.modrinth.com/data/uXXizFIs/versions/x7kQWVju/ferritecore-7.0.3-neoforge.jar",
+      "mode": "sync"
+    },
+    {
+      "path": "mods/iris-neoforge-1.8.14-beta.1+mc1.21.1.jar",
+      "sha1": "1bd129cf7bce65d6b1c0543045f0620c98a0f885",
+      "size": 2540723,
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/KduFYu4t/iris-neoforge-1.8.14-beta.1%2Bmc1.21.1.jar",
+      "mode": "sync"
+    },
+    {
+      "path": "mods/jei-1.21.1-neoforge-19.64.0.455.jar",
+      "sha1": "f6d6fc08d54c40752926b570a2220471e8c45c1a",
+      "size": 2375741,
+      "url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/iv3KiVkE/jei-1.21.1-neoforge-19.64.0.455.jar",
+      "mode": "sync"
+    },
+    {
+      "path": "mods/lithium-neoforge-0.15.4+mc1.21.1.jar",
+      "sha1": "97212e45c963730bbfc7c44780df99317814c21b",
+      "size": 774220,
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/DDUrRVCA/lithium-neoforge-0.15.4%2Bmc1.21.1.jar",
+      "mode": "sync"
+    },
+    {
+      "path": "mods/mezz_config-1.21.1-neoforge-0.6.11-standalone.jar",
+      "sha1": "d67b0773b42442a5353d40394479fa760fe9d486",
+      "size": 346826,
+      "url": "https://cdn.modrinth.com/data/7tEfOcA7/versions/sPQlt1iR/mezz_config-1.21.1-neoforge-0.6.11-standalone.jar",
+      "mode": "sync"
+    },
+    {
+      "path": "mods/modernfix-neoforge-5.27.27+mc1.21.1.jar",
+      "sha1": "52c008540c7dc2cc451f7e939a885d7462c9ae72",
+      "size": 614138,
+      "url": "https://cdn.modrinth.com/data/nmDcB62a/versions/ZDZENbHH/modernfix-neoforge-5.27.27%2Bmc1.21.1.jar",
+      "mode": "sync"
+    },
+    {
+      "path": "mods/pirate_hullproto-0.1.0.jar",
+      "sha1": "9467869607cf9f4cf0d44b1c919b6aa450e7de59",
+      "size": 203532466,
+      "url": "9467869607cf9f4cf0d44b1c919b6aa450e7de59.jar",
+      "mode": "sync"
+    },
+    {
+      "path": "mods/pirate_newship-0.1.0.jar",
+      "sha1": "b50860070f0277c8463087e8975ff1f7fab42633",
+      "size": 378955873,
+      "url": "b50860070f0277c8463087e8975ff1f7fab42633.jar",
+      "mode": "sync"
+    },
+    {
+      "path": "mods/sodium-neoforge-0.8.13+mc1.21.1.jar",
+      "sha1": "1757289be21ed18db5b0d90703fa3db1b2de5693",
+      "size": 1292934,
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/uMOpc5uV/sodium-neoforge-0.8.13%2Bmc1.21.1.jar",
+      "mode": "sync"
+    },
+    {
+      "path": "resourcepacks/FA+Player-v1.1.zip",
+      "sha1": "122e397af111e3dc5fb6b60004aad9464980f13a",
+      "size": 110203,
+      "url": "https://cdn.modrinth.com/data/TAIMVZCL/versions/Wj7NeGjP/FA%2BPlayer-v1.1.zip",
+      "mode": "sync"
+    },
+    {
+      "path": "shaderpacks/ComplementaryUnbound_r5.7.1.zip",
+      "sha1": "95883b516298ff4cf1a67ff512086eb67aeedd98",
+      "size": 522973,
+      "url": "https://cdn.modrinth.com/data/R6NEzAwj/versions/d8rcvDTp/ComplementaryUnbound_r5.7.1.zip",
+      "mode": "sync"
+    }
+  ]
+}

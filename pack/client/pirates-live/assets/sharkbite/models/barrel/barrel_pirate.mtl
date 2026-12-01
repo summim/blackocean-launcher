@@ -1,0 +1,24 @@
+newmtl red_concrete
+Kd 1 1 1
+map_Kd #red_concrete
+
+newmtl white_concrete
+Kd 1 1 1
+map_Kd #white_concrete
+
+newmtl black_concrete
+Kd 1 1 1
+map_Kd #black_concrete
+
+newmtl gold_block
+Kd 1 1 1
+map_Kd #gold_block
+
+newmtl bone_block_top
+Kd 1 1 1
+map_Kd #bone_block_top
+
+newmtl bone_block_side
+Kd 1 1 1
+map_Kd #bone_block_side
+

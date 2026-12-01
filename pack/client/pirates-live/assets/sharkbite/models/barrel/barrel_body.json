@@ -1,0 +1,21 @@
+{
+  "loader": "neoforge:obj",
+  "model": "sharkbite:models/barrel/barrel_body.obj",
+  "flip_v": true,
+  "render_type": "minecraft:solid",
+  "automatic_culling": false,
+  "shade_quads": true,
+  "emissive_ambient": false,
+  "textures": {
+    "particle": "minecraft:block/spruce_planks",
+    "spruce_planks": "minecraft:block/spruce_planks",
+    "stripped_spruce_log_top": "minecraft:block/stripped_spruce_log_top",
+    "stripped_spruce_log": "minecraft:block/stripped_spruce_log",
+    "polished_blackstone": "minecraft:block/polished_blackstone",
+    "iron_block": "minecraft:block/iron_block",
+    "dark_oak_planks": "minecraft:block/dark_oak_planks",
+    "black_concrete": "minecraft:block/black_concrete",
+    "dark_oak_log_top": "minecraft:block/dark_oak_log_top",
+    "dark_oak_log": "minecraft:block/dark_oak_log"
+  }
+}

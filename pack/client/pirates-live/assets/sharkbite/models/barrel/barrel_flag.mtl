@@ -1,0 +1,8 @@
+newmtl black_wool
+Kd 1 1 1
+map_Kd #black_wool
+
+newmtl white_concrete
+Kd 1 1 1
+map_Kd #white_concrete
+

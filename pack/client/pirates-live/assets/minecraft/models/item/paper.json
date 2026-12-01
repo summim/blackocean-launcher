@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": { "layer0": "minecraft:item/paper" },
+  "overrides": [
+    {"predicate": {"custom_model_data": 72001}, "model": "sharkbite:shark/body"},
+    {"predicate": {"custom_model_data": 72002}, "model": "sharkbite:shark/tail1"},
+    {"predicate": {"custom_model_data": 72003}, "model": "sharkbite:shark/tail2"},
+    {"predicate": {"custom_model_data": 72004}, "model": "sharkbite:shark/jaw"},
+    {"predicate": {"custom_model_data": 72005}, "model": "sharkbite:shark/body_gate"},
+    {"predicate": {"custom_model_data": 72011}, "model": "sharkbite:barrel/barrel_props"},
+    {"predicate": {"custom_model_data": 72012}, "model": "sharkbite:barrel/barrel_body"},
+    {"predicate": {"custom_model_data": 72013}, "model": "sharkbite:barrel/barrel_pirate"},
+    {"predicate": {"custom_model_data": 72014}, "model": "sharkbite:barrel/barrel_flag"}
+  ]
+}

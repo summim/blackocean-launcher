@@ -1,0 +1,12 @@
+newmtl upper
+Kd 1 1 1
+map_Kd #upper
+
+newmtl mouth
+Kd 1 1 1
+map_Kd #mouth
+
+newmtl tooth
+Kd 1 1 1
+map_Kd #tooth
+

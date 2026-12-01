@@ -1,0 +1,20 @@
+newmtl body
+Kd 1 1 1
+map_Kd #body
+
+newmtl mouth
+Kd 1 1 1
+map_Kd #mouth
+
+newmtl fin
+Kd 1 1 1
+map_Kd #fin
+
+newmtl lower
+Kd 1 1 1
+map_Kd #lower
+
+newmtl tooth
+Kd 1 1 1
+map_Kd #tooth
+

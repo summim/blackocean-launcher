@@ -4,7 +4,7 @@ name: 런처 묶음 배포
 
 on:
   push:
-    branches: [main]
+    branches: [main, autoupdate-test]   # autoupdate-test = 서버 자동 업데이트 시험용 — 묶음은 안 올린다
     paths: ["pack/**", ".github/workflows/pack.yml", "tools/ci/**"]
   workflow_dispatch:
     inputs:
@@ -31,10 +31,17 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: 허용 아이디 검사(.github/pack-allowed.txt)
+        run: |
+          if ! grep -qixF "${{ github.actor }}" .github/pack-allowed.txt; then
+            echo "::error::${{ github.actor }} 는 업데이트 허용 명단(.github/pack-allowed.txt)에 없습니다 — 묶음 · 서버 모두 안 바꿉니다"; exit 1; fi
+          echo "허용: ${{ github.actor }}"
+
       - name: 올릴지 정하기(push 는 pack/ 가 바뀌었을 때만 · 손으로 돌릴 땐 고른 대로)
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then P="${{ inputs.publish }}"
-          elif git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" 2>/dev/null | grep -q '^pack/'; then P=true
+          if [ "${{ github.ref }}" != "refs/heads/main" ]; then P=false
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then P="${{ inputs.publish }}"
+          elif git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" 2>/dev/null | grep -q '^pack/client/\|^pack/pack.json'; then P=true
           else P=false; fi
           echo "PUBLISH=$P" >> "$GITHUB_ENV"; echo "올리기: $P"
       - uses: actions/setup-java@v4

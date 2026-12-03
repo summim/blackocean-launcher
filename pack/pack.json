@@ -12,9 +12,9 @@
     "sub": "2026.12.11(금) 20:00 ~ 12.13(일)"
   },
   "launcher": {
-    "version": "1.6.1",
+    "version": "1.6.2",
     "url": "https://github.com/summim/blackocean-launcher/releases/latest",
-    "jarFile": "pack/launcher/PiratesLauncher-1.6.1.jar"
+    "jarFile": "pack/launcher/PiratesLauncher-1.6.2.jar"
   },
   "managedDirs": [
     "mods"
